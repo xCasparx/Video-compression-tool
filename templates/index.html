@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能視頻壓縮工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .drop-zone {
+            border: 2px dashed #007bff;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: #f8f9fa;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #0056b3;
+            background-color: #e3f2fd;
+        }
+        .video-info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .compression-options {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .progress-container {
+            margin: 20px 0;
+        }
+        .result-card {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .hidden {
+            display: none;
+        }
+        .file-size {
+            font-size: 0.9em;
+            color: #6c757d;
+        }
+        .compression-ratio {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="text-center mb-5">
+                    <h1 class="display-4 text-primary">
+                        <i class="fas fa-video me-3"></i>智能視頻壓縮工具
+                    </h1>
+                    <p class="lead text-muted">高效壓縮視頻文件，保持最佳畫質</p>
+                </div>
+
+                <!-- 文件上傳區域 -->
+                <div id="upload-section">
+                    <div class="drop-zone" id="dropZone">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                        <h4>拖拽視頻文件到這裡或點擊選擇</h4>
+                        <p class="text-muted">支持 MP4, AVI, MOV, MKV, WMV, FLV, WebM 等格式</p>
+                        <p class="text-muted">最大文件大小: 500MB</p>
+                        <input type="file" id="fileInput" class="d-none" accept="video/*">
+                    </div>
+                </div>
+
+                <!-- 視頻信息顯示 -->
+                <div id="video-info-section" class="hidden">
+                    <div class="video-info-card">
+                        <h5><i class="fas fa-info-circle me-2"></i>視頻信息</h5>
+                        <div class="row" id="videoInfo">
+                            <!-- 動態填充視頻信息 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 壓縮選項 -->
+                <div id="compression-section" class="hidden">
+                    <div class="compression-options">
+                        <h5><i class="fas fa-cogs me-2"></i>壓縮設置</h5>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label for="compressionLevel" class="form-label">壓縮級別</label>
+                                <select class="form-select" id="compressionLevel">
+                                    <option value="fast">快速壓縮 (較快速度，中等質量)</option>
+                                    <option value="balanced" selected>平衡模式 (平衡速度與質量)</option>
+                                    <option value="high_quality">高質量 (較慢速度，最佳質量)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <div id="recommendations" class="mt-3">
+                                    <!-- 動態填充推薦設置 -->
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary btn-lg mt-3" id="compressBtn">
+                            <i class="fas fa-compress-alt me-2"></i>開始壓縮
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 進度顯示 -->
+                <div id="progress-section" class="hidden">
+                    <div class="progress-container">
+                        <h5><i class="fas fa-spinner fa-spin me-2"></i>正在處理中...</h5>
+                        <div class="progress mb-3">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 0%" id="progressBar">
+                                0%
+                            </div>
+                        </div>
+                        <div id="statusMessage" class="text-muted">
+                            準備開始壓縮...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 結果顯示 -->
+                <div id="result-section" class="hidden">
+                    <div class="result-card">
+                        <h5><i class="fas fa-check-circle me-2"></i>壓縮完成！</h5>
+                        <div class="row" id="compressionResult">
+                            <!-- 動態填充壓縮結果 -->
+                        </div>
+                        <div class="mt-3">
+                            <button class="btn btn-light btn-lg me-3" id="downloadBtn">
+                                <i class="fas fa-download me-2"></i>下載壓縮後的視頻
+                            </button>
+                            <button class="btn btn-outline-light" id="newCompressionBtn">
+                                <i class="fas fa-plus me-2"></i>壓縮新視頻
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 錯誤顯示 -->
+                <div id="error-section" class="hidden">
+                    <div class="alert alert-danger" role="alert">
+                        <h5><i class="fas fa-exclamation-triangle me-2"></i>處理出錯</h5>
+                        <p id="errorMessage"></p>
+                        <button class="btn btn-outline-danger" id="retryBtn">
+                            <i class="fas fa-redo me-2"></i>重新開始
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentTaskId = null;
+        let statusCheckInterval = null;
+
+        // DOM 元素
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const uploadSection = document.getElementById('upload-section');
+        const videoInfoSection = document.getElementById('video-info-section');
+        const compressionSection = document.getElementById('compression-section');
+        const progressSection = document.getElementById('progress-section');
+        const resultSection = document.getElementById('result-section');
+        const errorSection = document.getElementById('error-section');
+
+        // 文件拖拽處理
+        dropZone.addEventListener('click', () => fileInput.click());
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        // 處理文件選擇
+        function handleFileSelect(file) {
+            if (file.size > 500 * 1024 * 1024) {
+                showError('文件太大，最大支持500MB');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            showSection('progress-section');
+            updateProgress(0, '正在上傳文件...');
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    currentTaskId = data.task_id;
+                    showVideoInfo(data.video_info, data.recommendations);
+                    showSection('compression-section');
+                    hideSection('progress-section');
+                }
+            })
+            .catch(error => {
+                showError('上傳失敗: ' + error.message);
+            });
+        }
+
+        // 顯示視頻信息
+        function showVideoInfo(info, recommendations) {
+            const videoInfoDiv = document.getElementById('videoInfo');
+            const duration = Math.round(info.duration);
+            const sizeMB = (info.size / (1024 * 1024)).toFixed(2);
+            const bitrateMbps = (info.bitrate / 1000000).toFixed(2);
+
+            videoInfoDiv.innerHTML = `
+                <div class="col-md-3">
+                    <strong>分辨率</strong><br>
+                    ${info.width} × ${info.height}
+                </div>
+                <div class="col-md-3">
+                    <strong>時長</strong><br>
+                    ${Math.floor(duration / 60)}:${(duration % 60).toString().padStart(2, '0')}
+                </div>
+                <div class="col-md-3">
+                    <strong>文件大小</strong><br>
+                    ${sizeMB} MB
+                </div>
+                <div class="col-md-3">
+                    <strong>比特率</strong><br>
+                    ${bitrateMbps} Mbps
+                </div>
+            `;
+
+            // 顯示推薦設置
+            const recommendationsDiv = document.getElementById('recommendations');
+            recommendationsDiv.innerHTML = `
+                <div class="alert alert-info">
+                    <strong>推薦設置:</strong> ${recommendations.level}<br>
+                    <small>${recommendations.reason}</small>
+                </div>
+            `;
+
+            // 設置推薦的壓縮級別
+            document.getElementById('compressionLevel').value = recommendations.level;
+
+            showSection('video-info-section');
+        }
+
+        // 開始壓縮
+        document.getElementById('compressBtn').addEventListener('click', () => {
+            const compressionLevel = document.getElementById('compressionLevel').value;
+            
+            fetch('/compress', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    task_id: currentTaskId,
+                    compression_level: compressionLevel
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    showSection('progress-section');
+                    hideSection('compression-section');
+                    startStatusCheck();
+                }
+            })
+            .catch(error => {
+                showError('開始壓縮失敗: ' + error.message);
+            });
+        });
+
+        // 狀態檢查
+        function startStatusCheck() {
+            statusCheckInterval = setInterval(() => {
+                fetch(`/status/${currentTaskId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'processing') {
+                        updateProgress(50, '正在壓縮視頻...');
+                    } else if (data.status === 'completed') {
+                        clearInterval(statusCheckInterval);
+                        showResult(data.result);
+                    } else if (data.status === 'error') {
+                        clearInterval(statusCheckInterval);
+                        showError(data.error);
+                    }
+                })
+                .catch(error => {
+                    clearInterval(statusCheckInterval);
+                    showError('檢查狀態失敗: ' + error.message);
+                });
+            }, 2000);
+        }
+
+        // 顯示結果
+        function showResult(result) {
+            const resultDiv = document.getElementById('compressionResult');
+            const originalSizeMB = (result.original_size / (1024 * 1024)).toFixed(2);
+            const compressedSizeMB = (result.compressed_size / (1024 * 1024)).toFixed(2);
+            const savedMB = (originalSizeMB - compressedSizeMB).toFixed(2);
+
+            resultDiv.innerHTML = `
+                <div class="col-md-4">
+                    <strong>原始大小</strong><br>
+                    ${originalSizeMB} MB
+                </div>
+                <div class="col-md-4">
+                    <strong>壓縮後大小</strong><br>
+                    ${compressedSizeMB} MB
+                </div>
+                <div class="col-md-4">
+                    <strong>節省空間</strong><br>
+                    <span class="compression-ratio">${result.compression_ratio}%</span><br>
+                    <small>(${savedMB} MB)</small>
+                </div>
+            `;
+
+            hideSection('progress-section');
+            showSection('result-section');
+        }
+
+        // 下載文件
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            window.location.href = `/download/${currentTaskId}`;
+        });
+
+        // 重新開始
+        document.getElementById('newCompressionBtn').addEventListener('click', resetApp);
+        document.getElementById('retryBtn').addEventListener('click', resetApp);
+
+        function resetApp() {
+            if (currentTaskId) {
+                // 清理服務器上的文件
+                fetch(`/cleanup/${currentTaskId}`, { method: 'DELETE' });
+            }
+            
+            currentTaskId = null;
+            if (statusCheckInterval) {
+                clearInterval(statusCheckInterval);
+            }
+            
+            hideAllSections();
+            showSection('upload-section');
+            fileInput.value = '';
+        }
+
+        // 工具函數
+        function showSection(sectionId) {
+            document.getElementById(sectionId).classList.remove('hidden');
+        }
+
+        function hideSection(sectionId) {
+            document.getElementById(sectionId).classList.add('hidden');
+        }
+
+        function hideAllSections() {
+            ['video-info-section', 'compression-section', 'progress-section', 'result-section', 'error-section'].forEach(hideSection);
+        }
+
+        function updateProgress(percent, message) {
+            const progressBar = document.getElementById('progressBar');
+            const statusMessage = document.getElementById('statusMessage');
+            
+            progressBar.style.width = percent + '%';
+            progressBar.textContent = percent + '%';
+            statusMessage.textContent = message;
+        }
+
+        function showError(message) {
+            hideAllSections();
+            document.getElementById('errorMessage').textContent = message;
+            showSection('error-section');
+        }
+    </script>
+</body>
+</html>
